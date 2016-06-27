@@ -23,7 +23,7 @@ timeout: 180
 
 Optionally, supply a list of email addresses to be added to the SNS topic subscription list on creation. These will require confirmation of an opt-in email that will be sent.
 
-```bash
+```yaml
 # cloudformation_config/dn_stack.local.yaml
 subscriptions:
   - endpoint: foo@bar.com
