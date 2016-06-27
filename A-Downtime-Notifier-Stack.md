@@ -72,7 +72,7 @@ aws kms encrypt --key-id alias/config-key --plaintext "arn:aws:sns:us-west-2:111
 
 ## 3) Update the Lambda configuration
 
-The Lambda function needs to know what SNS topic to post to. Place the SNS topic into ``.
+The Lambda function needs to know what SNS topic to post to. Place the SNS topic into the Lambda config:
 
 ### If encrypted:
 
