@@ -1,7 +1,8 @@
 `downtime_notifier` is a Lambda function that polls a list of websites, and attempts to connect. If it cannot reach a particular site, it will post a notification to an SNS topic. The function is built as part of a CloudFormation stack which also includes:
 
 * A `AWS::Events::Rule` to periodically trigger the function
-* A SNS topic for reporting failures
+* A DynamoDB table to store results; the previous outcome is queried each run to detect state changes
+* A SNS topic for reporting failures in the event that a state change has occurred
 * An IAM role for the function to execute under; permits publishing to the topic, among other things
 * An optional KMS stack for encrypted secrets that can be decrypted at runtime by the Lambda function
 
@@ -21,15 +22,15 @@ memory_size: 256
 timeout: 180
 ```
 
-Optionally, supply a list of email addresses to be added to the SNS topic subscription list on creation. These will require confirmation of an opt-in email that will be sent.
+Optionally, supply a list of email addresses and/or SMS targets to be added to the SNS topic subscription list on creation. These will require confirmation of an opt-in email that will be sent.
 
 ```yaml
 # cloudformation_config/dn_stack.local.yaml
 subscriptions:
   - endpoint: foo@bar.com
     protocol: email
-  - endpoint: bar@foo.com
-    protocol: email
+  - endpoint: +177812345678
+    protocol: sms
 ```
 
 Create the actual stack:
@@ -72,12 +73,13 @@ aws kms encrypt --key-id alias/config-key --plaintext "arn:aws:sns:us-west-2:111
 
 ## 3) Update the Lambda configuration
 
-The Lambda function needs to know what SNS topic to post to. Place the SNS topic into the Lambda config:
+The Lambda function needs to know what SNS topic to post to, and the name of the DynamoDB table. Place these values into into the Lambda config:
 
 ### If encrypted:
 
 ```yaml
 # lambda/downtime_notifier/lambda_config/env.yaml
+encrypted_dynamo_table: CAQAwgaMGCSqGSIb3DQEHATA.....PCmiliO
 encrypted_topic_arn: CiDuilNJaTYlHPZi/1mDo4XjI0FC3....DAFSFQ=
 subject_prefix: Site downtime detected!
 sites:
@@ -89,6 +91,7 @@ sites:
 
 ```yaml
 # lambda/downtime_notifier/lambda_config/env.yaml
+dynamo_table: downtime-notifier-stack-ResultTable-KE5YN8THMI23
 topic_arn: arn:aws:sns:us-west-2:111111111111:downtime-notifier-stack-NotificationTopic-110T6X2GKWVN0
 subject_prefix: Site downtime detected!
 sites:
